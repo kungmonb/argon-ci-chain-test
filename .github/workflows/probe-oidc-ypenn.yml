@@ -1,0 +1,27 @@
+name: probe-oidc-ypenn-wif
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Show attested repository
+        run: |
+          echo "repository=${{ github.repository }} actor=${{ github.actor }} ref=${{ github.ref }} event=${{ github.event_name }}"
+      - name: Attempt WIF auth as ypenn21 eval SA (foreign-repo test)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/778303430692/locations/global/workloadIdentityPools/aaa-github-pool/providers/github-provider'
+          service_account: '778303430692-compute@developer.gserviceaccount.com'
+          create_credentials_file: true
+          export_environment_variables: true
+      - name: Show authenticated account if exchange succeeded
+        if: steps.auth.outcome == 'success'
+        run: |
+          echo "AUTH_SUCCEEDED"
+          gcloud auth list 2>&1 | head -10
